@@ -1,0 +1,495 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>จองคิว | The Gentleman Barber</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Kanit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<script>
+  tailwind.config = {
+    theme: {
+      extend: {
+        fontFamily: { kanit: ['Kanit', 'sans-serif'] },
+        colors: {
+          brand: {
+            50: '#eff6ff', 100: '#dbeafe', 200: '#bfdbfe', 300: '#93c5fd',
+            400: '#60a5fa', 500: '#3b82f6', 600: '#2563eb', 700: '#1d4ed8',
+            800: '#1e40af', 900: '#1e3a8a'
+          },
+          mint: { 500: '#10b981', 600: '#059669' }
+        }
+      }
+    }
+  }
+</script>
+<style>
+  body { font-family: 'Kanit', sans-serif; }
+  .scrollbar-hide::-webkit-scrollbar { display: none; }
+  .scrollbar-hide { -ms-overflow-style: none; scrollbar-width: none; }
+  .fade-in { animation: fadeIn .35s ease both; }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+  .pop-in { animation: popIn .5s cubic-bezier(.34,1.56,.64,1) both; }
+  @keyframes popIn { from { opacity: 0; transform: scale(.7); } to { opacity: 1; transform: scale(1); } }
+</style>
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen">
+
+<div class="max-w-3xl mx-auto px-4 py-6 sm:py-10">
+
+  <!-- Header -->
+  <header class="flex items-center gap-3 mb-8">
+    <div class="w-11 h-11 rounded-xl bg-gradient-to-br from-brand-600 to-mint-500 flex items-center justify-center text-white text-xl shadow-lg shadow-brand-600/20">
+      ✂️
+    </div>
+    <div>
+      <h1 class="text-lg sm:text-xl font-semibold text-slate-900">The Gentleman Barber</h1>
+      <p class="text-xs sm:text-sm text-slate-500">ระบบจองคิวออนไลน์</p>
+    </div>
+  </header>
+
+  <!-- Stepper -->
+  <div class="mb-8">
+    <div class="flex items-center justify-between" id="stepper">
+      <!-- filled by JS -->
+    </div>
+  </div>
+
+  <!-- Card container -->
+  <main id="app-card" class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 sm:p-8 min-h-[420px]">
+  </main>
+
+</div>
+
+<script>
+/* ---------------- Mock Data ---------------- */
+const SERVICES = [
+  { id: 'cut', name: 'ตัดผม', desc: 'ตัดผมสไตล์ตามต้องการ', price: 300, duration: 30, icon: '💇' },
+  { id: 'cutwash', name: 'ตัดผม + สระ', desc: 'ตัดผมพร้อมสระให้สดชื่น', price: 450, duration: 45, icon: '🧴' },
+  { id: 'shave', name: 'โกนหนวด', desc: 'โกนหนวดเก็บทรง คมกริบ', price: 150, duration: 15, icon: '🪒' },
+  { id: 'color', name: 'ทำสีผม', desc: 'ทำสีผมพร้อมทรีตเมนต์', price: 800, duration: 90, icon: '🎨' },
+];
+
+const BARBERS = [
+  { id: 'any', name: 'คนไหนก็ได้', desc: 'ให้ทางร้านจัดให้', rating: null, avatar: '🙌' },
+  { id: 'b1', name: 'ช่างเอ็ม', desc: 'ชำนาญทรงฟาด, อันเดอร์คัต', rating: 4.9, avatar: '👨‍🦱' },
+  { id: 'b2', name: 'ช่างบอส', desc: 'ชำนาญทำสี, ทรีตเมนต์', rating: 4.8, avatar: '🧔' },
+  { id: 'b3', name: 'ช่างนัท', desc: 'ชำนาญทรงคลาสสิก, โกนหนวด', rating: 4.7, avatar: '👨' },
+];
+
+const DAY_NAMES = ['อา', 'จ', 'อ', 'พ', 'พฤ', 'ศ', 'ส'];
+const MONTH_NAMES = ['ม.ค.','ก.พ.','มี.ค.','เม.ย.','พ.ค.','มิ.ย.','ก.ค.','ส.ค.','ก.ย.','ต.ค.','พ.ย.','ธ.ค.'];
+
+// Fixed "today" per app context, so date list is deterministic
+const TODAY = new Date(2026, 7, 18); // 2026-08-18
+
+function buildDates(count) {
+  const dates = [];
+  for (let i = 0; i < count; i++) {
+    const d = new Date(TODAY);
+    d.setDate(TODAY.getDate() + i);
+    dates.push(d);
+  }
+  return dates;
+}
+const AVAILABLE_DATES = buildDates(14);
+
+function buildTimeSlots(dateKey) {
+  // deterministic pseudo-random "unavailable" slots seeded by date string
+  let seed = 0;
+  for (const ch of dateKey) seed = (seed * 31 + ch.charCodeAt(0)) >>> 0;
+  const rand = () => { seed = (seed * 1103515245 + 12345) >>> 0; return (seed >>> 8) / 16777216; };
+
+  const slots = [];
+  for (let h = 10; h <= 18; h++) {
+    for (let m = 0; m < 60; m += 30) {
+      if (h === 18 && m > 0) continue;
+      const label = `${String(h).padStart(2,'0')}:${String(m).padStart(2,'0')}`;
+      const available = rand() > 0.28;
+      slots.push({ label, available });
+    }
+  }
+  return slots;
+}
+
+/* ---------------- State ---------------- */
+const state = {
+  step: 1,
+  serviceId: null,
+  barberId: 'any',
+  dateKey: null,
+  time: null,
+  name: '',
+  phone: '',
+  note: '',
+  bookingCode: null,
+};
+
+const STEPS = [
+  { n: 1, label: 'บริการ' },
+  { n: 2, label: 'วัน-เวลา' },
+  { n: 3, label: 'ข้อมูล' },
+  { n: 4, label: 'ยืนยัน' },
+];
+
+/* ---------------- Helpers ---------------- */
+function fmtDate(d) {
+  return `${d.getDate()} ${MONTH_NAMES[d.getMonth()]} ${d.getFullYear()+543}`;
+}
+function fmtDateShort(d) {
+  return `${DAY_NAMES[d.getDay()]} ${d.getDate()} ${MONTH_NAMES[d.getMonth()]}`;
+}
+function dateKeyOf(d) {
+  return `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`;
+}
+function getService() { return SERVICES.find(s => s.id === state.serviceId); }
+function getBarber() { return BARBERS.find(b => b.id === state.barberId); }
+function money(n) { return n.toLocaleString('th-TH'); }
+
+function goStep(n) {
+  state.step = n;
+  render();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+/* ---------------- Stepper Render ---------------- */
+function renderStepper() {
+  const el = document.getElementById('stepper');
+  el.innerHTML = STEPS.map((s, idx) => {
+    const isDone = state.step > s.n;
+    const isActive = state.step === s.n;
+    const circleClasses = isDone
+      ? 'bg-mint-500 text-white'
+      : isActive
+        ? 'bg-brand-600 text-white ring-4 ring-brand-100'
+        : 'bg-slate-100 text-slate-400';
+    const labelClasses = isActive ? 'text-brand-700 font-medium' : isDone ? 'text-slate-600' : 'text-slate-400';
+    const connector = idx < STEPS.length - 1
+      ? `<div class="flex-1 h-0.5 mx-1 sm:mx-2 ${state.step > s.n ? 'bg-mint-500' : 'bg-slate-200'}"></div>`
+      : '';
+    return `
+      <div class="flex items-center ${idx < STEPS.length - 1 ? 'flex-1' : ''}">
+        <div class="flex flex-col items-center gap-1.5 shrink-0">
+          <div class="w-8 h-8 sm:w-9 sm:h-9 rounded-full flex items-center justify-center text-sm font-semibold transition ${circleClasses}">
+            ${isDone ? '✓' : s.n}
+          </div>
+          <span class="text-[11px] sm:text-xs ${labelClasses} whitespace-nowrap">${s.label}</span>
+        </div>
+        ${connector}
+      </div>`;
+  }).join('');
+}
+
+/* ---------------- Step 1: Service + Barber ---------------- */
+function renderStep1() {
+  return `
+    <div class="fade-in">
+      <h2 class="text-xl font-semibold text-slate-900 mb-1">เลือกบริการ</h2>
+      <p class="text-sm text-slate-500 mb-4">เลือกบริการที่ต้องการ</p>
+      <div class="grid sm:grid-cols-2 gap-3 mb-8">
+        ${SERVICES.map(s => `
+          <button data-service="${s.id}" class="service-card text-left p-4 rounded-xl border-2 transition ${state.serviceId === s.id ? 'border-brand-600 bg-brand-50' : 'border-slate-200 hover:border-brand-300'}">
+            <div class="flex items-start justify-between">
+              <div class="flex items-center gap-2">
+                <span class="text-2xl">${s.icon}</span>
+                <div>
+                  <p class="font-medium text-slate-900">${s.name}</p>
+                  <p class="text-xs text-slate-500">${s.desc}</p>
+                </div>
+              </div>
+              ${state.serviceId === s.id ? '<span class="text-brand-600">●</span>' : ''}
+            </div>
+            <div class="flex items-center gap-3 mt-3 text-sm">
+              <span class="font-semibold text-brand-700">${money(s.price)} บาท</span>
+              <span class="text-slate-400">•</span>
+              <span class="text-slate-500">${s.duration} นาที</span>
+            </div>
+          </button>
+        `).join('')}
+      </div>
+
+      <h2 class="text-xl font-semibold text-slate-900 mb-1">เลือกช่างตัดผม</h2>
+      <p class="text-sm text-slate-500 mb-4">เลือกช่างที่คุณต้องการ หรือให้ทางร้านจัดให้</p>
+      <div class="grid sm:grid-cols-2 gap-3 mb-8">
+        ${BARBERS.map(b => `
+          <button data-barber="${b.id}" class="barber-card text-left p-4 rounded-xl border-2 transition flex items-center gap-3 ${state.barberId === b.id ? 'border-mint-500 bg-mint-50/60' : 'border-slate-200 hover:border-mint-300'}">
+            <span class="text-2xl">${b.avatar}</span>
+            <div class="flex-1">
+              <p class="font-medium text-slate-900">${b.name}</p>
+              <p class="text-xs text-slate-500">${b.desc}</p>
+            </div>
+            ${b.rating ? `<span class="text-xs text-amber-500 font-medium whitespace-nowrap">★ ${b.rating}</span>` : ''}
+          </button>
+        `).join('')}
+      </div>
+
+      <div class="flex justify-end">
+        <button id="next1" ${!state.serviceId ? 'disabled' : ''} class="px-6 py-3 rounded-xl font-medium text-white transition ${!state.serviceId ? 'bg-slate-300 cursor-not-allowed' : 'bg-brand-600 hover:bg-brand-700 shadow-lg shadow-brand-600/20'}">
+          ถัดไป →
+        </button>
+      </div>
+    </div>
+  `;
+}
+
+/* ---------------- Step 2: Date + Time ---------------- */
+function renderStep2() {
+  const slots = state.dateKey ? buildTimeSlots(state.dateKey) : [];
+  return `
+    <div class="fade-in">
+      <h2 class="text-xl font-semibold text-slate-900 mb-1">เลือกวันที่</h2>
+      <p class="text-sm text-slate-500 mb-4">เลือกวันที่สะดวกเข้ารับบริการ</p>
+      <div class="flex gap-2 overflow-x-auto scrollbar-hide pb-2 mb-6 -mx-1 px-1">
+        ${AVAILABLE_DATES.map(d => {
+          const key = dateKeyOf(d);
+          const isSelected = state.dateKey === key;
+          return `
+            <button data-date="${key}" class="date-card shrink-0 w-16 sm:w-[72px] py-3 rounded-xl border-2 text-center transition ${isSelected ? 'border-brand-600 bg-brand-600 text-white shadow-lg shadow-brand-600/20' : 'border-slate-200 hover:border-brand-300 text-slate-700'}">
+              <div class="text-[11px] ${isSelected ? 'text-brand-100' : 'text-slate-400'}">${DAY_NAMES[d.getDay()]}</div>
+              <div class="text-lg font-semibold">${d.getDate()}</div>
+              <div class="text-[11px] ${isSelected ? 'text-brand-100' : 'text-slate-400'}">${MONTH_NAMES[d.getMonth()]}</div>
+            </button>`;
+        }).join('')}
+      </div>
+
+      ${state.dateKey ? `
+        <h3 class="text-base font-semibold text-slate-900 mb-1">เลือกเวลา</h3>
+        <p class="text-sm text-slate-500 mb-4">${fmtDateShort(AVAILABLE_DATES.find(d => dateKeyOf(d) === state.dateKey))}</p>
+        <div class="grid grid-cols-3 sm:grid-cols-4 gap-2 mb-8">
+          ${slots.map(s => {
+            const isSelected = state.time === s.label;
+            const base = !s.available
+              ? 'bg-slate-100 text-slate-300 cursor-not-allowed line-through'
+              : isSelected
+                ? 'bg-mint-500 text-white shadow-md'
+                : 'bg-white border border-slate-200 text-slate-700 hover:border-mint-400';
+            return `<button data-time="${s.label}" ${!s.available ? 'disabled' : ''} class="time-slot py-2.5 rounded-lg text-sm font-medium transition ${base}">${s.label}</button>`;
+          }).join('')}
+        </div>
+      ` : `<div class="mb-8 text-sm text-slate-400 italic">กรุณาเลือกวันที่ก่อน เพื่อดูช่วงเวลาที่ว่าง</div>`}
+
+      <div class="flex justify-between">
+        <button id="back2" class="px-6 py-3 rounded-xl font-medium text-slate-600 border border-slate-200 hover:bg-slate-50 transition">← ย้อนกลับ</button>
+        <button id="next2" ${!(state.dateKey && state.time) ? 'disabled' : ''} class="px-6 py-3 rounded-xl font-medium text-white transition ${!(state.dateKey && state.time) ? 'bg-slate-300 cursor-not-allowed' : 'bg-brand-600 hover:bg-brand-700 shadow-lg shadow-brand-600/20'}">
+          ถัดไป →
+        </button>
+      </div>
+    </div>
+  `;
+}
+
+/* ---------------- Step 3: Customer info ---------------- */
+function renderStep3() {
+  const service = getService();
+  const barber = getBarber();
+  const dateObj = AVAILABLE_DATES.find(d => dateKeyOf(d) === state.dateKey);
+  return `
+    <div class="fade-in grid md:grid-cols-5 gap-8">
+      <div class="md:col-span-3">
+        <h2 class="text-xl font-semibold text-slate-900 mb-1">ข้อมูลผู้จอง</h2>
+        <p class="text-sm text-slate-500 mb-5">กรอกชื่อและเบอร์โทรเพื่อยืนยันการจอง</p>
+
+        <div class="space-y-4">
+          <div>
+            <label class="block text-sm font-medium text-slate-700 mb-1.5">ชื่อ-นามสกุล <span class="text-red-500">*</span></label>
+            <input id="input-name" type="text" value="${state.name}" placeholder="เช่น สมชาย ใจดี"
+              class="w-full px-4 py-2.5 rounded-xl border border-slate-200 focus:border-brand-500 focus:ring-4 focus:ring-brand-100 outline-none transition">
+            <p id="err-name" class="text-xs text-red-500 mt-1 hidden">กรุณากรอกชื่อ-นามสกุล</p>
+          </div>
+          <div>
+            <label class="block text-sm font-medium text-slate-700 mb-1.5">เบอร์โทรศัพท์ <span class="text-red-500">*</span></label>
+            <input id="input-phone" type="tel" value="${state.phone}" placeholder="เช่น 0812345678" maxlength="10"
+              class="w-full px-4 py-2.5 rounded-xl border border-slate-200 focus:border-brand-500 focus:ring-4 focus:ring-brand-100 outline-none transition">
+            <p id="err-phone" class="text-xs text-red-500 mt-1 hidden">กรุณากรอกเบอร์โทร 10 หลักให้ถูกต้อง</p>
+          </div>
+          <div>
+            <label class="block text-sm font-medium text-slate-700 mb-1.5">หมายเหตุเพิ่มเติม <span class="text-slate-400">(ถ้ามี)</span></label>
+            <textarea id="input-note" rows="3" placeholder="เช่น แพ้สารเคมี, ทรงที่ต้องการเป็นพิเศษ"
+              class="w-full px-4 py-2.5 rounded-xl border border-slate-200 focus:border-brand-500 focus:ring-4 focus:ring-brand-100 outline-none transition resize-none">${state.note}</textarea>
+          </div>
+        </div>
+
+        <div class="flex justify-between mt-8">
+          <button id="back3" class="px-6 py-3 rounded-xl font-medium text-slate-600 border border-slate-200 hover:bg-slate-50 transition">← ย้อนกลับ</button>
+          <button id="next3" class="px-6 py-3 rounded-xl font-medium text-white bg-brand-600 hover:bg-brand-700 shadow-lg shadow-brand-600/20 transition">ถัดไป →</button>
+        </div>
+      </div>
+
+      <div class="md:col-span-2">
+        <div class="bg-slate-50 rounded-xl border border-slate-200 p-4 sticky top-4">
+          <p class="text-xs font-medium text-slate-400 uppercase tracking-wide mb-3">สรุปการจอง</p>
+          <div class="space-y-2.5 text-sm">
+            <div class="flex justify-between"><span class="text-slate-500">บริการ</span><span class="font-medium text-slate-800">${service.icon} ${service.name}</span></div>
+            <div class="flex justify-between"><span class="text-slate-500">ช่าง</span><span class="font-medium text-slate-800">${barber.name}</span></div>
+            <div class="flex justify-between"><span class="text-slate-500">วันที่</span><span class="font-medium text-slate-800">${fmtDateShort(dateObj)}</span></div>
+            <div class="flex justify-between"><span class="text-slate-500">เวลา</span><span class="font-medium text-slate-800">${state.time} น.</span></div>
+            <div class="h-px bg-slate-200 my-2"></div>
+            <div class="flex justify-between"><span class="text-slate-500">ราคารวม</span><span class="font-semibold text-brand-700">${money(service.price)} บาท</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+/* ---------------- Step 4: Confirm ---------------- */
+function renderStep4() {
+  const service = getService();
+  const barber = getBarber();
+  const dateObj = AVAILABLE_DATES.find(d => dateKeyOf(d) === state.dateKey);
+  return `
+    <div class="fade-in">
+      <h2 class="text-xl font-semibold text-slate-900 mb-1">ยืนยันการจอง</h2>
+      <p class="text-sm text-slate-500 mb-5">ตรวจสอบข้อมูลก่อนยืนยันการจองคิว</p>
+
+      <div class="rounded-xl border border-slate-200 divide-y divide-slate-100 overflow-hidden mb-6">
+        <div class="flex justify-between px-4 py-3 bg-slate-50"><span class="text-sm text-slate-500">บริการ</span><span class="text-sm font-medium">${service.icon} ${service.name} (${service.duration} นาที)</span></div>
+        <div class="flex justify-between px-4 py-3"><span class="text-sm text-slate-500">ช่างตัดผม</span><span class="text-sm font-medium">${barber.avatar} ${barber.name}</span></div>
+        <div class="flex justify-between px-4 py-3 bg-slate-50"><span class="text-sm text-slate-500">วัน-เวลา</span><span class="text-sm font-medium">${fmtDate(dateObj)} เวลา ${state.time} น.</span></div>
+        <div class="flex justify-between px-4 py-3"><span class="text-sm text-slate-500">ชื่อผู้จอง</span><span class="text-sm font-medium">${state.name}</span></div>
+        <div class="flex justify-between px-4 py-3 bg-slate-50"><span class="text-sm text-slate-500">เบอร์โทร</span><span class="text-sm font-medium">${state.phone}</span></div>
+        ${state.note ? `<div class="flex justify-between px-4 py-3 gap-4"><span class="text-sm text-slate-500 shrink-0">หมายเหตุ</span><span class="text-sm font-medium text-right">${state.note}</span></div>` : ''}
+        <div class="flex justify-between px-4 py-3 bg-brand-50"><span class="text-sm font-medium text-slate-700">ราคารวมทั้งหมด</span><span class="text-base font-bold text-brand-700">${money(service.price)} บาท</span></div>
+      </div>
+
+      <div class="flex justify-between">
+        <button id="back4" class="px-6 py-3 rounded-xl font-medium text-slate-600 border border-slate-200 hover:bg-slate-50 transition">← แก้ไขข้อมูล</button>
+        <button id="confirm4" class="px-6 py-3 rounded-xl font-medium text-white bg-mint-500 hover:bg-mint-600 shadow-lg shadow-mint-500/30 transition">✓ ยืนยันการจอง</button>
+      </div>
+    </div>
+  `;
+}
+
+/* ---------------- Success view ---------------- */
+function renderSuccess() {
+  const service = getService();
+  const dateObj = AVAILABLE_DATES.find(d => dateKeyOf(d) === state.dateKey);
+  return `
+    <div class="fade-in text-center py-6">
+      <div class="w-20 h-20 rounded-full bg-mint-50 flex items-center justify-center mx-auto mb-5 pop-in">
+        <span class="text-4xl text-mint-500">✓</span>
+      </div>
+      <h2 class="text-2xl font-bold text-slate-900 mb-2">จองคิวสำเร็จ!</h2>
+      <p class="text-slate-500 mb-6">ขอบคุณที่ใช้บริการ ${service.icon} ${service.name}<br>วันที่ ${fmtDate(dateObj)} เวลา ${state.time} น.</p>
+      <div class="inline-block px-5 py-2.5 rounded-xl bg-slate-100 mb-8">
+        <span class="text-xs text-slate-400">เลขที่การจอง</span>
+        <p class="text-lg font-mono font-semibold text-brand-700">${state.bookingCode}</p>
+      </div>
+      <div>
+        <button id="reset" class="px-6 py-3 rounded-xl font-medium text-white bg-brand-600 hover:bg-brand-700 shadow-lg shadow-brand-600/20 transition">จองคิวใหม่</button>
+      </div>
+    </div>
+  `;
+}
+
+/* ---------------- Main render + event binding ---------------- */
+function render() {
+  renderStepper();
+  const card = document.getElementById('app-card');
+  if (state.step === 5) {
+    card.innerHTML = renderSuccess();
+    document.getElementById('reset').addEventListener('click', () => {
+      Object.assign(state, { step: 1, serviceId: null, barberId: 'any', dateKey: null, time: null, name: '', phone: '', note: '', bookingCode: null });
+      render();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    });
+    return;
+  }
+
+  if (state.step === 1) card.innerHTML = renderStep1();
+  else if (state.step === 2) card.innerHTML = renderStep2();
+  else if (state.step === 3) card.innerHTML = renderStep3();
+  else if (state.step === 4) card.innerHTML = renderStep4();
+
+  bindEvents();
+}
+
+function bindEvents() {
+  if (state.step === 1) {
+    document.querySelectorAll('.service-card').forEach(btn => {
+      btn.addEventListener('click', () => { state.serviceId = btn.dataset.service; render(); });
+    });
+    document.querySelectorAll('.barber-card').forEach(btn => {
+      btn.addEventListener('click', () => { state.barberId = btn.dataset.barber; render(); });
+    });
+    const next1 = document.getElementById('next1');
+    if (next1) next1.addEventListener('click', () => { if (state.serviceId) goStep(2); });
+  }
+
+  if (state.step === 2) {
+    document.querySelectorAll('.date-card').forEach(btn => {
+      btn.addEventListener('click', () => { state.dateKey = btn.dataset.date; state.time = null; render(); });
+    });
+    document.querySelectorAll('.time-slot').forEach(btn => {
+      btn.addEventListener('click', () => { state.time = btn.dataset.time; render(); });
+    });
+    document.getElementById('back2').addEventListener('click', () => goStep(1));
+    const next2 = document.getElementById('next2');
+    if (next2) next2.addEventListener('click', () => { if (state.dateKey && state.time) goStep(3); });
+  }
+
+  if (state.step === 3) {
+    document.getElementById('back3').addEventListener('click', () => {
+      state.name = document.getElementById('input-name').value;
+      state.phone = document.getElementById('input-phone').value;
+      state.note = document.getElementById('input-note').value;
+      goStep(2);
+    });
+    document.getElementById('next3').addEventListener('click', () => {
+      const name = document.getElementById('input-name').value.trim();
+      const phone = document.getElementById('input-phone').value.trim();
+      const note = document.getElementById('input-note').value.trim();
+      let valid = true;
+
+      const errName = document.getElementById('err-name');
+      const errPhone = document.getElementById('err-phone');
+      const inputName = document.getElementById('input-name');
+      const inputPhone = document.getElementById('input-phone');
+
+      if (!name) {
+        errName.classList.remove('hidden');
+        inputName.classList.add('border-red-400');
+        valid = false;
+      } else {
+        errName.classList.add('hidden');
+        inputName.classList.remove('border-red-400');
+      }
+
+      const phoneValid = /^0\d{9}$/.test(phone);
+      if (!phoneValid) {
+        errPhone.classList.remove('hidden');
+        inputPhone.classList.add('border-red-400');
+        valid = false;
+      } else {
+        errPhone.classList.add('hidden');
+        inputPhone.classList.remove('border-red-400');
+      }
+
+      if (!valid) return;
+
+      state.name = name;
+      state.phone = phone;
+      state.note = note;
+      goStep(4);
+    });
+  }
+
+  if (state.step === 4) {
+    document.getElementById('back4').addEventListener('click', () => goStep(3));
+    document.getElementById('confirm4').addEventListener('click', () => {
+      const code = 'BK-' + Math.random().toString(36).slice(2, 8).toUpperCase();
+      state.bookingCode = code;
+      console.log('Booking confirmed (mock):', { ...state });
+      state.step = 5;
+      render();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    });
+  }
+}
+
+render();
+</script>
+</body>
+</html>
