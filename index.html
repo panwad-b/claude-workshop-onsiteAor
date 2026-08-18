@@ -10,6 +10,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Kanit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
 <script>
   tailwind.config = {
+    darkMode: 'class',
     theme: {
       extend: {
         fontFamily: { kanit: ['Kanit', 'sans-serif'] },
@@ -25,6 +26,13 @@
     }
   }
 </script>
+<script>
+  (function () {
+    const stored = localStorage.getItem('barbershop-theme');
+    const isDark = stored ? stored === 'dark' : window.matchMedia('(prefers-color-scheme: dark)').matches;
+    if (isDark) document.documentElement.classList.add('dark');
+  })();
+</script>
 <style>
   body { font-family: 'Kanit', sans-serif; }
   .scrollbar-hide::-webkit-scrollbar { display: none; }
@@ -35,7 +43,7 @@
   @keyframes popIn { from { opacity: 0; transform: scale(.7); } to { opacity: 1; transform: scale(1); } }
 </style>
 </head>
-<body class="bg-slate-50 text-slate-800 min-h-screen">
+<body class="bg-slate-50 dark:bg-slate-900 text-slate-800 dark:text-slate-100 min-h-screen transition-colors">
 
 <div class="max-w-3xl mx-auto px-4 py-6 sm:py-10">
 
@@ -45,9 +53,13 @@
       ✂️
     </div>
     <div>
-      <h1 class="text-lg sm:text-xl font-semibold text-slate-900">The Gentleman Barber</h1>
-      <p class="text-xs sm:text-sm text-slate-500">ระบบจองคิวออนไลน์</p>
+      <h1 class="text-lg sm:text-xl font-semibold text-slate-900 dark:text-white">The Gentleman Barber</h1>
+      <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400">ระบบจองคิวออนไลน์</p>
     </div>
+    <button id="theme-toggle" type="button" aria-label="สลับธีมสว่าง/มืด"
+      class="ml-auto w-10 h-10 rounded-full border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 flex items-center justify-center text-lg hover:border-brand-300 transition shrink-0">
+      <span id="theme-toggle-icon">🌙</span>
+    </button>
   </header>
 
   <!-- Stepper -->
@@ -58,7 +70,7 @@
   </div>
 
   <!-- Card container -->
-  <main id="app-card" class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 sm:p-8 min-h-[420px]">
+  <main id="app-card" class="bg-white dark:bg-slate-800 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-700 p-5 sm:p-8 min-h-[420px]">
   </main>
 
 </div>
@@ -163,11 +175,11 @@ function renderStepper() {
     const circleClasses = isDone
       ? 'bg-mint-500 text-white'
       : isActive
-        ? 'bg-brand-600 text-white ring-4 ring-brand-100'
-        : 'bg-slate-100 text-slate-400';
-    const labelClasses = isActive ? 'text-brand-700 font-medium' : isDone ? 'text-slate-600' : 'text-slate-400';
+        ? 'bg-brand-600 text-white ring-4 ring-brand-100 dark:ring-brand-900/40'
+        : 'bg-slate-100 dark:bg-slate-700 text-slate-400 dark:text-slate-500';
+    const labelClasses = isActive ? 'text-brand-700 dark:text-brand-300 font-medium' : isDone ? 'text-slate-600 dark:text-slate-300' : 'text-slate-400 dark:text-slate-500';
     const connector = idx < STEPS.length - 1
-      ? `<div class="flex-1 h-0.5 mx-1 sm:mx-2 ${state.step > s.n ? 'bg-mint-500' : 'bg-slate-200'}"></div>`
+      ? `<div class="flex-1 h-0.5 mx-1 sm:mx-2 ${state.step > s.n ? 'bg-mint-500' : 'bg-slate-200 dark:bg-slate-700'}"></div>`
       : '';
     return `
       <div class="flex items-center ${idx < STEPS.length - 1 ? 'flex-1' : ''}">
@@ -186,39 +198,39 @@ function renderStepper() {
 function renderStep1() {
   return `
     <div class="fade-in">
-      <h2 class="text-xl font-semibold text-slate-900 mb-1">เลือกบริการ</h2>
-      <p class="text-sm text-slate-500 mb-4">เลือกบริการที่ต้องการ</p>
+      <h2 class="text-xl font-semibold text-slate-900 dark:text-white mb-1">เลือกบริการ</h2>
+      <p class="text-sm text-slate-500 dark:text-slate-400 mb-4">เลือกบริการที่ต้องการ</p>
       <div class="grid sm:grid-cols-2 gap-3 mb-8">
         ${SERVICES.map(s => `
-          <button data-service="${s.id}" class="service-card text-left p-4 rounded-xl border-2 transition ${state.serviceId === s.id ? 'border-brand-600 bg-brand-50' : 'border-slate-200 hover:border-brand-300'}">
+          <button data-service="${s.id}" class="service-card text-left p-4 rounded-xl border-2 transition ${state.serviceId === s.id ? 'border-brand-600 bg-brand-50 dark:bg-brand-900/30' : 'border-slate-200 dark:border-slate-700 hover:border-brand-300'}">
             <div class="flex items-start justify-between">
               <div class="flex items-center gap-2">
                 <span class="text-2xl">${s.icon}</span>
                 <div>
-                  <p class="font-medium text-slate-900">${s.name}</p>
-                  <p class="text-xs text-slate-500">${s.desc}</p>
+                  <p class="font-medium text-slate-900 dark:text-white">${s.name}</p>
+                  <p class="text-xs text-slate-500 dark:text-slate-400">${s.desc}</p>
                 </div>
               </div>
-              ${state.serviceId === s.id ? '<span class="text-brand-600">●</span>' : ''}
+              ${state.serviceId === s.id ? '<span class="text-brand-600 dark:text-brand-400">●</span>' : ''}
             </div>
             <div class="flex items-center gap-3 mt-3 text-sm">
-              <span class="font-semibold text-brand-700">${money(s.price)} บาท</span>
-              <span class="text-slate-400">•</span>
-              <span class="text-slate-500">${s.duration} นาที</span>
+              <span class="font-semibold text-brand-700 dark:text-brand-300">${money(s.price)} บาท</span>
+              <span class="text-slate-400 dark:text-slate-500">•</span>
+              <span class="text-slate-500 dark:text-slate-400">${s.duration} นาที</span>
             </div>
           </button>
         `).join('')}
       </div>
 
-      <h2 class="text-xl font-semibold text-slate-900 mb-1">เลือกช่างตัดผม</h2>
-      <p class="text-sm text-slate-500 mb-4">เลือกช่างที่คุณต้องการ หรือให้ทางร้านจัดให้</p>
+      <h2 class="text-xl font-semibold text-slate-900 dark:text-white mb-1">เลือกช่างตัดผม</h2>
+      <p class="text-sm text-slate-500 dark:text-slate-400 mb-4">เลือกช่างที่คุณต้องการ หรือให้ทางร้านจัดให้</p>
       <div class="grid sm:grid-cols-2 gap-3 mb-8">
         ${BARBERS.map(b => `
-          <button data-barber="${b.id}" class="barber-card text-left p-4 rounded-xl border-2 transition flex items-center gap-3 ${state.barberId === b.id ? 'border-mint-500 bg-mint-50/60' : 'border-slate-200 hover:border-mint-300'}">
+          <button data-barber="${b.id}" class="barber-card text-left p-4 rounded-xl border-2 transition flex items-center gap-3 ${state.barberId === b.id ? 'border-mint-500 bg-mint-50/60 dark:bg-mint-900/20' : 'border-slate-200 dark:border-slate-700 hover:border-mint-300'}">
             <span class="text-2xl">${b.avatar}</span>
             <div class="flex-1">
-              <p class="font-medium text-slate-900">${b.name}</p>
-              <p class="text-xs text-slate-500">${b.desc}</p>
+              <p class="font-medium text-slate-900 dark:text-white">${b.name}</p>
+              <p class="text-xs text-slate-500 dark:text-slate-400">${b.desc}</p>
             </div>
             ${b.rating ? `<span class="text-xs text-amber-500 font-medium whitespace-nowrap">★ ${b.rating}</span>` : ''}
           </button>
@@ -226,7 +238,7 @@ function renderStep1() {
       </div>
 
       <div class="flex justify-end">
-        <button id="next1" ${!state.serviceId ? 'disabled' : ''} class="px-6 py-3 rounded-xl font-medium text-white transition ${!state.serviceId ? 'bg-slate-300 cursor-not-allowed' : 'bg-brand-600 hover:bg-brand-700 shadow-lg shadow-brand-600/20'}">
+        <button id="next1" ${!state.serviceId ? 'disabled' : ''} class="px-6 py-3 rounded-xl font-medium text-white transition ${!state.serviceId ? 'bg-slate-300 dark:bg-slate-700 cursor-not-allowed' : 'bg-brand-600 hover:bg-brand-700 shadow-lg shadow-brand-600/20'}">
           ถัดไป →
         </button>
       </div>
@@ -239,40 +251,40 @@ function renderStep2() {
   const slots = state.dateKey ? buildTimeSlots(state.dateKey) : [];
   return `
     <div class="fade-in">
-      <h2 class="text-xl font-semibold text-slate-900 mb-1">เลือกวันที่</h2>
-      <p class="text-sm text-slate-500 mb-4">เลือกวันที่สะดวกเข้ารับบริการ</p>
+      <h2 class="text-xl font-semibold text-slate-900 dark:text-white mb-1">เลือกวันที่</h2>
+      <p class="text-sm text-slate-500 dark:text-slate-400 mb-4">เลือกวันที่สะดวกเข้ารับบริการ</p>
       <div class="flex gap-2 overflow-x-auto scrollbar-hide pb-2 mb-6 -mx-1 px-1">
         ${AVAILABLE_DATES.map(d => {
           const key = dateKeyOf(d);
           const isSelected = state.dateKey === key;
           return `
-            <button data-date="${key}" class="date-card shrink-0 w-16 sm:w-[72px] py-3 rounded-xl border-2 text-center transition ${isSelected ? 'border-brand-600 bg-brand-600 text-white shadow-lg shadow-brand-600/20' : 'border-slate-200 hover:border-brand-300 text-slate-700'}">
-              <div class="text-[11px] ${isSelected ? 'text-brand-100' : 'text-slate-400'}">${DAY_NAMES[d.getDay()]}</div>
+            <button data-date="${key}" class="date-card shrink-0 w-16 sm:w-[72px] py-3 rounded-xl border-2 text-center transition ${isSelected ? 'border-brand-600 bg-brand-600 text-white shadow-lg shadow-brand-600/20' : 'border-slate-200 dark:border-slate-700 hover:border-brand-300 text-slate-700 dark:text-slate-200'}">
+              <div class="text-[11px] ${isSelected ? 'text-brand-100' : 'text-slate-400 dark:text-slate-500'}">${DAY_NAMES[d.getDay()]}</div>
               <div class="text-lg font-semibold">${d.getDate()}</div>
-              <div class="text-[11px] ${isSelected ? 'text-brand-100' : 'text-slate-400'}">${MONTH_NAMES[d.getMonth()]}</div>
+              <div class="text-[11px] ${isSelected ? 'text-brand-100' : 'text-slate-400 dark:text-slate-500'}">${MONTH_NAMES[d.getMonth()]}</div>
             </button>`;
         }).join('')}
       </div>
 
       ${state.dateKey ? `
-        <h3 class="text-base font-semibold text-slate-900 mb-1">เลือกเวลา</h3>
-        <p class="text-sm text-slate-500 mb-4">${fmtDateShort(AVAILABLE_DATES.find(d => dateKeyOf(d) === state.dateKey))}</p>
+        <h3 class="text-base font-semibold text-slate-900 dark:text-white mb-1">เลือกเวลา</h3>
+        <p class="text-sm text-slate-500 dark:text-slate-400 mb-4">${fmtDateShort(AVAILABLE_DATES.find(d => dateKeyOf(d) === state.dateKey))}</p>
         <div class="grid grid-cols-3 sm:grid-cols-4 gap-2 mb-8">
           ${slots.map(s => {
             const isSelected = state.time === s.label;
             const base = !s.available
-              ? 'bg-slate-100 text-slate-300 cursor-not-allowed line-through'
+              ? 'bg-slate-100 dark:bg-slate-700 text-slate-300 dark:text-slate-600 cursor-not-allowed line-through'
               : isSelected
                 ? 'bg-mint-500 text-white shadow-md'
-                : 'bg-white border border-slate-200 text-slate-700 hover:border-mint-400';
+                : 'bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:border-mint-400';
             return `<button data-time="${s.label}" ${!s.available ? 'disabled' : ''} class="time-slot py-2.5 rounded-lg text-sm font-medium transition ${base}">${s.label}</button>`;
           }).join('')}
         </div>
-      ` : `<div class="mb-8 text-sm text-slate-400 italic">กรุณาเลือกวันที่ก่อน เพื่อดูช่วงเวลาที่ว่าง</div>`}
+      ` : `<div class="mb-8 text-sm text-slate-400 dark:text-slate-500 italic">กรุณาเลือกวันที่ก่อน เพื่อดูช่วงเวลาที่ว่าง</div>`}
 
       <div class="flex justify-between">
-        <button id="back2" class="px-6 py-3 rounded-xl font-medium text-slate-600 border border-slate-200 hover:bg-slate-50 transition">← ย้อนกลับ</button>
-        <button id="next2" ${!(state.dateKey && state.time) ? 'disabled' : ''} class="px-6 py-3 rounded-xl font-medium text-white transition ${!(state.dateKey && state.time) ? 'bg-slate-300 cursor-not-allowed' : 'bg-brand-600 hover:bg-brand-700 shadow-lg shadow-brand-600/20'}">
+        <button id="back2" class="px-6 py-3 rounded-xl font-medium text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-700 transition">← ย้อนกลับ</button>
+        <button id="next2" ${!(state.dateKey && state.time) ? 'disabled' : ''} class="px-6 py-3 rounded-xl font-medium text-white transition ${!(state.dateKey && state.time) ? 'bg-slate-300 dark:bg-slate-700 cursor-not-allowed' : 'bg-brand-600 hover:bg-brand-700 shadow-lg shadow-brand-600/20'}">
           ถัดไป →
         </button>
       </div>
@@ -288,45 +300,45 @@ function renderStep3() {
   return `
     <div class="fade-in grid md:grid-cols-5 gap-8">
       <div class="md:col-span-3">
-        <h2 class="text-xl font-semibold text-slate-900 mb-1">ข้อมูลผู้จอง</h2>
-        <p class="text-sm text-slate-500 mb-5">กรอกชื่อและเบอร์โทรเพื่อยืนยันการจอง</p>
+        <h2 class="text-xl font-semibold text-slate-900 dark:text-white mb-1">ข้อมูลผู้จอง</h2>
+        <p class="text-sm text-slate-500 dark:text-slate-400 mb-5">กรอกชื่อและเบอร์โทรเพื่อยืนยันการจอง</p>
 
         <div class="space-y-4">
           <div>
-            <label class="block text-sm font-medium text-slate-700 mb-1.5">ชื่อ-นามสกุล <span class="text-red-500">*</span></label>
+            <label class="block text-sm font-medium text-slate-700 dark:text-slate-200 mb-1.5">ชื่อ-นามสกุล <span class="text-red-500">*</span></label>
             <input id="input-name" type="text" value="${state.name}" placeholder="เช่น สมชาย ใจดี"
-              class="w-full px-4 py-2.5 rounded-xl border border-slate-200 focus:border-brand-500 focus:ring-4 focus:ring-brand-100 outline-none transition">
+              class="w-full px-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 placeholder-slate-400 dark:placeholder-slate-500 focus:border-brand-500 focus:ring-4 focus:ring-brand-100 dark:ring-brand-900/40 outline-none transition">
             <p id="err-name" class="text-xs text-red-500 mt-1 hidden">กรุณากรอกชื่อ-นามสกุล</p>
           </div>
           <div>
-            <label class="block text-sm font-medium text-slate-700 mb-1.5">เบอร์โทรศัพท์ <span class="text-red-500">*</span></label>
+            <label class="block text-sm font-medium text-slate-700 dark:text-slate-200 mb-1.5">เบอร์โทรศัพท์ <span class="text-red-500">*</span></label>
             <input id="input-phone" type="tel" value="${state.phone}" placeholder="เช่น 0812345678" maxlength="10"
-              class="w-full px-4 py-2.5 rounded-xl border border-slate-200 focus:border-brand-500 focus:ring-4 focus:ring-brand-100 outline-none transition">
+              class="w-full px-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 placeholder-slate-400 dark:placeholder-slate-500 focus:border-brand-500 focus:ring-4 focus:ring-brand-100 dark:ring-brand-900/40 outline-none transition">
             <p id="err-phone" class="text-xs text-red-500 mt-1 hidden">กรุณากรอกเบอร์โทร 10 หลักให้ถูกต้อง</p>
           </div>
           <div>
-            <label class="block text-sm font-medium text-slate-700 mb-1.5">หมายเหตุเพิ่มเติม <span class="text-slate-400">(ถ้ามี)</span></label>
+            <label class="block text-sm font-medium text-slate-700 dark:text-slate-200 mb-1.5">หมายเหตุเพิ่มเติม <span class="text-slate-400 dark:text-slate-500">(ถ้ามี)</span></label>
             <textarea id="input-note" rows="3" placeholder="เช่น แพ้สารเคมี, ทรงที่ต้องการเป็นพิเศษ"
-              class="w-full px-4 py-2.5 rounded-xl border border-slate-200 focus:border-brand-500 focus:ring-4 focus:ring-brand-100 outline-none transition resize-none">${state.note}</textarea>
+              class="w-full px-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 placeholder-slate-400 dark:placeholder-slate-500 focus:border-brand-500 focus:ring-4 focus:ring-brand-100 dark:ring-brand-900/40 outline-none transition resize-none">${state.note}</textarea>
           </div>
         </div>
 
         <div class="flex justify-between mt-8">
-          <button id="back3" class="px-6 py-3 rounded-xl font-medium text-slate-600 border border-slate-200 hover:bg-slate-50 transition">← ย้อนกลับ</button>
+          <button id="back3" class="px-6 py-3 rounded-xl font-medium text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-700 transition">← ย้อนกลับ</button>
           <button id="next3" class="px-6 py-3 rounded-xl font-medium text-white bg-brand-600 hover:bg-brand-700 shadow-lg shadow-brand-600/20 transition">ถัดไป →</button>
         </div>
       </div>
 
       <div class="md:col-span-2">
-        <div class="bg-slate-50 rounded-xl border border-slate-200 p-4 sticky top-4">
-          <p class="text-xs font-medium text-slate-400 uppercase tracking-wide mb-3">สรุปการจอง</p>
+        <div class="bg-slate-50 dark:bg-slate-900/40 rounded-xl border border-slate-200 dark:border-slate-700 p-4 sticky top-4">
+          <p class="text-xs font-medium text-slate-400 dark:text-slate-500 uppercase tracking-wide mb-3">สรุปการจอง</p>
           <div class="space-y-2.5 text-sm">
-            <div class="flex justify-between"><span class="text-slate-500">บริการ</span><span class="font-medium text-slate-800">${service.icon} ${service.name}</span></div>
-            <div class="flex justify-between"><span class="text-slate-500">ช่าง</span><span class="font-medium text-slate-800">${barber.name}</span></div>
-            <div class="flex justify-between"><span class="text-slate-500">วันที่</span><span class="font-medium text-slate-800">${fmtDateShort(dateObj)}</span></div>
-            <div class="flex justify-between"><span class="text-slate-500">เวลา</span><span class="font-medium text-slate-800">${state.time} น.</span></div>
-            <div class="h-px bg-slate-200 my-2"></div>
-            <div class="flex justify-between"><span class="text-slate-500">ราคารวม</span><span class="font-semibold text-brand-700">${money(service.price)} บาท</span></div>
+            <div class="flex justify-between"><span class="text-slate-500 dark:text-slate-400">บริการ</span><span class="font-medium text-slate-800 dark:text-slate-100">${service.icon} ${service.name}</span></div>
+            <div class="flex justify-between"><span class="text-slate-500 dark:text-slate-400">ช่าง</span><span class="font-medium text-slate-800 dark:text-slate-100">${barber.name}</span></div>
+            <div class="flex justify-between"><span class="text-slate-500 dark:text-slate-400">วันที่</span><span class="font-medium text-slate-800 dark:text-slate-100">${fmtDateShort(dateObj)}</span></div>
+            <div class="flex justify-between"><span class="text-slate-500 dark:text-slate-400">เวลา</span><span class="font-medium text-slate-800 dark:text-slate-100">${state.time} น.</span></div>
+            <div class="h-px bg-slate-200 dark:bg-slate-700 my-2"></div>
+            <div class="flex justify-between"><span class="text-slate-500 dark:text-slate-400">ราคารวม</span><span class="font-semibold text-brand-700 dark:text-brand-300">${money(service.price)} บาท</span></div>
           </div>
         </div>
       </div>
@@ -341,21 +353,21 @@ function renderStep4() {
   const dateObj = AVAILABLE_DATES.find(d => dateKeyOf(d) === state.dateKey);
   return `
     <div class="fade-in">
-      <h2 class="text-xl font-semibold text-slate-900 mb-1">ยืนยันการจอง</h2>
-      <p class="text-sm text-slate-500 mb-5">ตรวจสอบข้อมูลก่อนยืนยันการจองคิว</p>
+      <h2 class="text-xl font-semibold text-slate-900 dark:text-white mb-1">ยืนยันการจอง</h2>
+      <p class="text-sm text-slate-500 dark:text-slate-400 mb-5">ตรวจสอบข้อมูลก่อนยืนยันการจองคิว</p>
 
-      <div class="rounded-xl border border-slate-200 divide-y divide-slate-100 overflow-hidden mb-6">
-        <div class="flex justify-between px-4 py-3 bg-slate-50"><span class="text-sm text-slate-500">บริการ</span><span class="text-sm font-medium">${service.icon} ${service.name} (${service.duration} นาที)</span></div>
-        <div class="flex justify-between px-4 py-3"><span class="text-sm text-slate-500">ช่างตัดผม</span><span class="text-sm font-medium">${barber.avatar} ${barber.name}</span></div>
-        <div class="flex justify-between px-4 py-3 bg-slate-50"><span class="text-sm text-slate-500">วัน-เวลา</span><span class="text-sm font-medium">${fmtDate(dateObj)} เวลา ${state.time} น.</span></div>
-        <div class="flex justify-between px-4 py-3"><span class="text-sm text-slate-500">ชื่อผู้จอง</span><span class="text-sm font-medium">${state.name}</span></div>
-        <div class="flex justify-between px-4 py-3 bg-slate-50"><span class="text-sm text-slate-500">เบอร์โทร</span><span class="text-sm font-medium">${state.phone}</span></div>
-        ${state.note ? `<div class="flex justify-between px-4 py-3 gap-4"><span class="text-sm text-slate-500 shrink-0">หมายเหตุ</span><span class="text-sm font-medium text-right">${state.note}</span></div>` : ''}
-        <div class="flex justify-between px-4 py-3 bg-brand-50"><span class="text-sm font-medium text-slate-700">ราคารวมทั้งหมด</span><span class="text-base font-bold text-brand-700">${money(service.price)} บาท</span></div>
+      <div class="rounded-xl border border-slate-200 dark:border-slate-700 divide-y divide-slate-100 dark:divide-slate-700 overflow-hidden mb-6">
+        <div class="flex justify-between px-4 py-3 bg-slate-50 dark:bg-slate-900/40"><span class="text-sm text-slate-500 dark:text-slate-400">บริการ</span><span class="text-sm font-medium">${service.icon} ${service.name} (${service.duration} นาที)</span></div>
+        <div class="flex justify-between px-4 py-3"><span class="text-sm text-slate-500 dark:text-slate-400">ช่างตัดผม</span><span class="text-sm font-medium">${barber.avatar} ${barber.name}</span></div>
+        <div class="flex justify-between px-4 py-3 bg-slate-50 dark:bg-slate-900/40"><span class="text-sm text-slate-500 dark:text-slate-400">วัน-เวลา</span><span class="text-sm font-medium">${fmtDate(dateObj)} เวลา ${state.time} น.</span></div>
+        <div class="flex justify-between px-4 py-3"><span class="text-sm text-slate-500 dark:text-slate-400">ชื่อผู้จอง</span><span class="text-sm font-medium">${state.name}</span></div>
+        <div class="flex justify-between px-4 py-3 bg-slate-50 dark:bg-slate-900/40"><span class="text-sm text-slate-500 dark:text-slate-400">เบอร์โทร</span><span class="text-sm font-medium">${state.phone}</span></div>
+        ${state.note ? `<div class="flex justify-between px-4 py-3 gap-4"><span class="text-sm text-slate-500 dark:text-slate-400 shrink-0">หมายเหตุ</span><span class="text-sm font-medium text-right">${state.note}</span></div>` : ''}
+        <div class="flex justify-between px-4 py-3 bg-brand-50 dark:bg-brand-900/30"><span class="text-sm font-medium text-slate-700 dark:text-slate-200">ราคารวมทั้งหมด</span><span class="text-base font-bold text-brand-700 dark:text-brand-300">${money(service.price)} บาท</span></div>
       </div>
 
       <div class="flex justify-between">
-        <button id="back4" class="px-6 py-3 rounded-xl font-medium text-slate-600 border border-slate-200 hover:bg-slate-50 transition">← แก้ไขข้อมูล</button>
+        <button id="back4" class="px-6 py-3 rounded-xl font-medium text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-700 transition">← แก้ไขข้อมูล</button>
         <button id="confirm4" class="px-6 py-3 rounded-xl font-medium text-white bg-mint-500 hover:bg-mint-600 shadow-lg shadow-mint-500/30 transition">✓ ยืนยันการจอง</button>
       </div>
     </div>
@@ -368,14 +380,14 @@ function renderSuccess() {
   const dateObj = AVAILABLE_DATES.find(d => dateKeyOf(d) === state.dateKey);
   return `
     <div class="fade-in text-center py-6">
-      <div class="w-20 h-20 rounded-full bg-mint-50 flex items-center justify-center mx-auto mb-5 pop-in">
+      <div class="w-20 h-20 rounded-full bg-mint-50 dark:bg-mint-900/20 flex items-center justify-center mx-auto mb-5 pop-in">
         <span class="text-4xl text-mint-500">✓</span>
       </div>
-      <h2 class="text-2xl font-bold text-slate-900 mb-2">จองคิวสำเร็จ!</h2>
-      <p class="text-slate-500 mb-6">ขอบคุณที่ใช้บริการ ${service.icon} ${service.name}<br>วันที่ ${fmtDate(dateObj)} เวลา ${state.time} น.</p>
-      <div class="inline-block px-5 py-2.5 rounded-xl bg-slate-100 mb-8">
-        <span class="text-xs text-slate-400">เลขที่การจอง</span>
-        <p class="text-lg font-mono font-semibold text-brand-700">${state.bookingCode}</p>
+      <h2 class="text-2xl font-bold text-slate-900 dark:text-white mb-2">จองคิวสำเร็จ!</h2>
+      <p class="text-slate-500 dark:text-slate-400 mb-6">ขอบคุณที่ใช้บริการ ${service.icon} ${service.name}<br>วันที่ ${fmtDate(dateObj)} เวลา ${state.time} น.</p>
+      <div class="inline-block px-5 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-700 mb-8">
+        <span class="text-xs text-slate-400 dark:text-slate-500">เลขที่การจอง</span>
+        <p class="text-lg font-mono font-semibold text-brand-700 dark:text-brand-300">${state.bookingCode}</p>
       </div>
       <div>
         <button id="reset" class="px-6 py-3 rounded-xl font-medium text-white bg-brand-600 hover:bg-brand-700 shadow-lg shadow-brand-600/20 transition">จองคิวใหม่</button>
@@ -488,6 +500,22 @@ function bindEvents() {
     });
   }
 }
+
+/* ---------------- Theme toggle ---------------- */
+const THEME_KEY = 'barbershop-theme';
+function currentTheme() {
+  return document.documentElement.classList.contains('dark') ? 'dark' : 'light';
+}
+function setTheme(theme) {
+  document.documentElement.classList.toggle('dark', theme === 'dark');
+  localStorage.setItem(THEME_KEY, theme);
+  const icon = document.getElementById('theme-toggle-icon');
+  if (icon) icon.textContent = theme === 'dark' ? '☀️' : '🌙';
+}
+document.getElementById('theme-toggle').addEventListener('click', () => {
+  setTheme(currentTheme() === 'dark' ? 'light' : 'dark');
+});
+setTheme(currentTheme());
 
 render();
 </script>
